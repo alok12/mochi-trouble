@@ -238,9 +238,11 @@ window.LEVELS=[
 "######################..########",
 "######################..########"]},
 
-{n:'Boing',h:'A spike pops on the wall top. Drift further right.',tx:[[11,11,'springs go boing']],g:{2:{t:'spike'}},z:[[11,0,13,9,'g2']],
+{n:'Boing',sprC:1,h:'Stand on the spring and let it bounce you 3 times: each bounce goes higher. On the 3rd, hold RIGHT. Land past the left edge: a spike pops there.',tx:[[7,9,'boing... boing... BOING!']],g:{2:{t:'spike'}},z:[[11,0,13,6,'g2']],
  m:[
 "..............2.................",
+"..............###...............",
+"..............###...............",
 "..............###...............",
 "..............###...............",
 "..............###...............",
@@ -696,7 +698,8 @@ function interact(W){
   for(const s of S.spikes)if(spikeHit(px,py,s.x*T,s.y*T,s.d,1))return kill(W,'spike');
   for(let i=0;i<S.fd.length;i++){const f=S.fd[i];if(ov(px,py,14,16,f.x*T+4,f.y*T-6,12,26)){W.chomp=i;return kill(W,'chomp')}}
   if(py>VH+6||py<-50)return kill(W,'fall');
-  for(let i=0;i<S.sp.length;i++){const s=S.sp[i];if(p.vy*W.gv>=0&&ov(px,py,14,16,s.x*T+2,s.y*T+11,16,9)){p.vy=-PH.spring*W.gv;p.jmp=0;p.og=0;p.coy=0;W.ev.push(['spring',i])}}
+  let onSp=0;for(let i=0;i<S.sp.length;i++){const s=S.sp[i];if(ov(px,py,14,16,s.x*T+2,s.y*T+11,16,9))onSp=1;if(p.vy*W.gv>=0&&ov(px,py,14,16,s.x*T+2,s.y*T+11,16,9)){let v=PH.spring;if(S.L.sprC){p.sc=Math.min(2,(p.sc||0)+(p.sl?1:0));p.sl=1;v=520+p.sc*135}p.vy=-v*W.gv;p.jmp=0;p.og=0;p.coy=0;W.ev.push(['spring',i,p.sc||0])}}
+  if(p.og&&!onSp){p.sc=0;p.sl=0}
   for(let i=0;i<S.bt.length;i++){const s=S.bt[i];if(!W.bp[i]&&ov(px,py,14,16,s.x*T+2,s.y*T+13,16,7)){W.bp[i]=1;W.ev.push(['click']);fire(W,s.a)}}
   for(let i=0;i<S.ks.length;i++){const k=S.ks[i];if(!W.kh[i]&&ov(px,py,14,16,k.x*T+5,k.y*T-8,10,28)){W.kh[i]=1;if(!k.f)W.cpSet=[k.x,k.y];W.ev.push(['flag',i]);fire(W,k.a)}}
   const cx=Math.floor((px+7)/T),cy=Math.floor((py+8)/T),Z=S.L.z||[];
@@ -760,7 +763,7 @@ const SFX={
   thud(){noise(.12,.28,300);tone(90,45,.14,'sine',.3)},
   click(){tone(1500,1500,.02,'square',.07);tone(700,700,.04,'square',.05,.03)},
   flag(){tone(660,660,.08,'triangle',.15);tone(990,990,.14,'triangle',.15,.08)},
-  spring(){tone(220,900,.2,'sine',.25)},
+  spring(n){n=n||0;tone(220+n*80,900+n*300,.2,'sine',.25)},
   win(){[523,659,784,1047].forEach((f,i)=>tone(f,f,.16,'triangle',.16,i*.075));tone(2093,2093,.25,'sine',.05,.3)},
   doorrun(){for(let k=0;k<6;k++)tone(900-k*40,700-k*40,.03,'square',.04,k*.07)},
   grav(){tone(180,820,.32,'sine',.22);tone(360,1640,.32,'triangle',.05)},
@@ -838,7 +841,7 @@ function onEvent(e){
     case 'poof':sfx('poof');for(let k=0;k<5;k++)part(a+10,b+10,(Math.random()-.5)*80,(Math.random()-.5)*80,.4,'#ffffffcc',4);break;
     case 'appear':sfx('appear');break;
     case 'reveal':sfx('reveal');R.face='shock';R.faceT=.5;break;
-    case 'spring':sfx('spring');R.springT[a]=.3;R.sx=.7;R.sy=1.35;break;
+    case 'spring':sfx('spring',b);R.springT[a]=.3;R.sx=.7;R.sy=1.35;break;
     case 'click':sfx('click');break;
     case 'flag':sfx('flag');R.flagT[a]=1;break;
     case 'doorrun':sfx('doorrun');sfx('troll');R.face='shock';R.faceT=.8;break;
@@ -1239,7 +1242,7 @@ function render(al){
   if(G.state==='world')drawWorldCard(c);
   if(G.state==='end')drawEnd(c);
   if(G.toastT>0){const a=Math.min(1,G.toastT*3);c.globalAlpha=a;c.font='800 16px system-ui,sans-serif';const tw=c.measureText(G.toast).width+30;c.fillStyle='#3d2a3a';rr(c,CW/2-tw/2,CH*.2,tw,34,17);c.fill();txt(c,G.toast,CW/2,CH*.2+17,16,'#fff','center');c.globalAlpha=1}
-  if(DEBUG){txt(c,`L${G.i+1} fps ${fps|0}`,8,CH-12,11,'#000','left','#fff')}
+  if(DEBUG&&/fps/.test(QS)){txt(c,`L${G.i+1} fps ${fps|0}`,8,CH-12,11,'#000','left','#fff')}
 }
 function drawStar(c,x,y,r){c.beginPath();for(let k=0;k<10;k++){const a=k*Math.PI/5-Math.PI/2,rr2=k%2?r*.45:r;c.lineTo(x+Math.cos(a)*rr2,y+Math.sin(a)*rr2)}c.closePath();c.fill()}
 function drawPop(c,p){
